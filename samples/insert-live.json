@@ -1,0 +1,26 @@
+{
+  "id": "trailer-one",
+  "start": 9000,
+  "length": 2000,
+  "at": 9000,
+  "phase": "live",
+  "sceneGap": 6000,
+  "sceneBoundaries": [],
+  "closed": true,
+  "announcements": [
+    {
+      "id": "n1",
+      "start": 9200,
+      "end": 9700,
+      "earlyStart": 0,
+      "text": "稍后插播预告片"
+    },
+    {
+      "id": "n2",
+      "start": 10000,
+      "end": 10600,
+      "earlyStart": 2000,
+      "text": "请留意散场出口"
+    }
+  ]
+}

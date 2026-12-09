@@ -16,6 +16,7 @@ import { libraryReview,readLibrary } from "./library.js";
 import { compareShows } from "./compare-show.js";
 
 import { agenda,readAgenda } from "./agenda.js";
+import { applyInsertions,assertSheetNoOverlap,compareInsertions,insertRequest,renderSheetVtt } from "./insert.js";
 
 const commands={
   agenda:["agenda"],
@@ -28,6 +29,8 @@ const commands={
   blackout:["show"],
   release:["request","output"],
   "release-check":["request","receipt"],
+  insert:["show","requests","output"],
+  "insert-diff":["show","planned","live"],
   inspect:["partial","after","limit","from","to"],
   compare:["widths"],
   variants:["other-file","other-track","unchanged"],
@@ -144,6 +147,24 @@ async function run(command:Command,options:Options){
     return result;
   }
   const plan=schedule(registry,options.value("show"),parsed);
+  if(command==="insert"){
+    const raw=await readConfig(options.value("requests"));
+    const list=Array.isArray(raw)?raw:[raw];
+    const requests=list.map(insertRequest);
+    const sheet=applyInsertions(plan,requests);
+    assertSheetNoOverlap(sheet);
+    if(options.optional("output")){
+      const write=options.value("output");
+      await writeResult(write+".vtt",renderSheetVtt(sheet));
+      await writeResult(write+".json",JSON.stringify(sheet,null,2)+"\n");
+    }
+    return sheet;
+  }
+  if(command==="insert-diff"){
+    const planned=insertRequest(await readConfig(options.value("planned")));
+    const live=insertRequest(await readConfig(options.value("live")));
+    return compareInsertions(plan,planned,live);
+  }
   switch(command){
     case "show-diff": return compareShows(plan,schedule(registry,options.value("other-show"),parsed));
     case "density": return density(plan,{start:options.number("from",bound),end:options.number("to",bound)},options.number("width",bound));

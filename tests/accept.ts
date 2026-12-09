@@ -44,5 +44,23 @@ await temp(async folder=>{
   const denied=spawnSync(process.execPath,[cli,"deliver",...options,...reg,"--show","First"],{encoding:"utf8"});
   assert.equal(denied.status,2);
   assert.equal(JSON.parse(denied.stderr).code,"truncated_cue");
-  console.log("跨块字幕、场次停显、原件回查、正式放映包和坏尾拒绝均通过");
+
+  // 临时插播预告：提前报备重排、公告标识、未收尾忽略、单路输出无重叠
+  const sheetOut=join(folder,"sheet");
+  const sheet=run("insert","--file",subtitle,"--track",track,...reg,"--show","First",
+    "--requests","samples/insert.json","--output",sheetOut);
+  assert.deepEqual(sheet.applied,["trailer-one"]);
+  assert.deepEqual(sheet.ignored.map((row:{reason:string})=>row.reason),["unclosed"]);
+  const moved=sheet.timeline.find((row:{cue:string;status:string})=>
+    row.cue==="Lantern"&&row.status==="deferred");
+  assert.ok(moved&&moved.start===11000);
+  assert.ok(sheet.timeline.some((row:{kind:string})=>row.kind==="announcement"));
+  assert.equal(JSON.parse(await readFile(sheetOut+".json","utf8")).seal,sheet.seal);
+  assert.match(await readFile(sheetOut+".vtt","utf8"),/【公告】/);
+  // 提前报备与现场已开始两种安排对比，保留现场才无法兑现的承诺原因
+  const diff=run("insert-diff","--file",subtitle,"--track",track,...reg,"--show","First",
+    "--planned","samples/insert-planned.json","--live","samples/insert-live.json");
+  assert.equal(diff.lost[0].cue,"Lantern");
+  assert.equal(diff.lost[0].reason,"interrupted_on_air");
+  console.log("跨块字幕、场次停显、原件回查、正式放映包、坏尾拒绝与临时插播重排均通过");
 });
